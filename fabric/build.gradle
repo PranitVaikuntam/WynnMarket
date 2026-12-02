@@ -41,6 +41,20 @@ fabricApi {
 	}
 }
 
+loom {
+	runs {
+		client {
+			// Activates DevAuth so `runClient` can log in with a real Microsoft account.
+			vmArg "-Ddevauth.enabled=1"
+			// The default embedded-Chromium (JCEF) login flow deadlocks on macOS: LWJGL needs
+			// -XstartOnFirstThread for its own windowing, but JCEF needs AWT on that same main
+			// thread, so the two fight over it and CEF initialization just hangs forever.
+			// device-code avoids JCEF entirely -- it prints a URL+code to enter in any browser.
+			vmArg "-Ddevauth.microsoft.oauth2.grant-flow=device-code"
+		}
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -58,6 +72,12 @@ dependencies {
 	//Wynntils
 	modImplementation "maven.modrinth:wynntils:v${project.wynntils_version}-fabric"
 	standaloneMods("maven.modrinth:wynntils:v${project.wynntils_version}-fabric") { transitive false }
+
+	//DevAuth - lets local dev/runClient log in with a real Microsoft account; never shipped in the built jar.
+	//Pinned <1.1.0: later releases target 2026 Minecraft snapshots, not 1.21.11 (see fabric.mod.json's
+	//"minecraft" field), and their classtweaker/accessWidener can't be remapped against this project's
+	//mappings. Pulled from Maven Central (not Modrinth) so its jcefmaven runtime dep resolves transitively.
+	modLocalRuntime "net.litetex.mcm:dev-auth-neo:${project.devauth_version}"
 
 	//Junit Testing
 	testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.1'
