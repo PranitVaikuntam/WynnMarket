@@ -81,47 +81,10 @@ done
 echo "event=connect_requested server=${SERVER_ADDRESS}"
 printf 'connect %s\n' "${SERVER_ADDRESS}" >&3
 
-# Wynncraft requires accepting a custom resource pack to stay connected; nothing accepts it
-# automatically at the protocol level, and there's no real renderer in -lwjgl mode for a human
-# to click it. hmc-specifics' `gui`/`click` commands are the only way to interact with that
-# screen, so this polls for the prompt, dumps the screen, and clicks whichever button is
-# labeled "Proceed" -- fully automatic, no manual `docker attach` needed.
-RESOURCE_PACK_MARKER="${WYNNMARKET_RESOURCE_PACK_MARKER:-requires the use of a custom resource pack}"
-RESOURCE_PACK_TIMEOUT_SECONDS="${WYNNMARKET_RESOURCE_PACK_TIMEOUT_SECONDS:-60}"
-PROCEED_BUTTON_LABEL="${WYNNMARKET_PROCEED_BUTTON_LABEL:-Proceed}"
-
-elapsed=0
-while ! grep -qF "${RESOURCE_PACK_MARKER}" "${OUTPUT_LOG}" 2>/dev/null; do
-	if ! kill -0 "${HMC_PID}" 2>/dev/null; then
-		echo "event=launch_exited_before_resource_pack" >&2
-		exit 1
-	fi
-	sleep 1
-	elapsed=$((elapsed + 1))
-	if (( elapsed >= RESOURCE_PACK_TIMEOUT_SECONDS )); then
-		echo "event=resource_pack_prompt_not_seen elapsed_seconds=${elapsed}" >&2
-		break
-	fi
-done
-
-if grep -qF "${RESOURCE_PACK_MARKER}" "${OUTPUT_LOG}" 2>/dev/null; then
-	echo "event=resource_pack_prompt_detected"
-	printf 'gui\n' >&3
-
-	button_id=""
-	for _ in $(seq 1 10); do
-		button_id="$(awk -v label="${PROCEED_BUTTON_LABEL}" '$2==label {id=$1} END{print id}' "${OUTPUT_LOG}")"
-		[[ -n "${button_id}" ]] && break
-		sleep 1
-	done
-
-	if [[ -n "${button_id}" ]]; then
-		echo "event=resource_pack_accept button_id=${button_id}"
-		printf 'click %s\n' "${button_id}" >&3
-	else
-		echo "event=resource_pack_accept_failed reason=button_not_found" >&2
-	fi
-fi
+# The mod's own AuctionScannerManager/AuctionStartupStateMachine handles everything from here:
+# accepting Wynncraft's resource pack prompt, clicking through to the trade market, and
+# reacting once that screen is open. Doing that here too (blindly clicking screen positions
+# from the shell, with no visibility into whether the mod already acted) would race with it.
 
 wait "${HMC_PID}"
 exit_code=$?
