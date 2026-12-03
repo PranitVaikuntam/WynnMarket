@@ -1,0 +1,13 @@
+[Unit]
+Description=WynnMarket container health watchdog
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/wynnmarket-watchdog
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

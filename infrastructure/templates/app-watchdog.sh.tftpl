@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+
+# Watches the WynnMarket container's Docker HEALTHCHECK status and redeploys a fresh container
+# (via the existing wynnmarket-deploy script) whenever it goes unhealthy. healthcheck.sh is the
+# single source of truth for "is this healthy" -- this script only reacts to that status, it does
+# not recompute it. Redeploying instead of relying on `--restart unless-stopped` to restart the
+# same container also means every cycle starts from a clean writable layer, instead of
+# accumulating logs/crash-reports in the same container across restarts indefinitely.
+
+config_file="/etc/wynnmarket/container.env"
+[[ -r "$config_file" ]] || { echo "missing $config_file" >&2; exit 1; }
+
+# shellcheck disable=SC1091
+source "$config_file"
+
+echo "event=watchdog_start container=$CONTAINER_NAME"
+
+docker events --filter "event=health_status" --filter "container=$CONTAINER_NAME" --format '{{.Status}}' |
+while IFS= read -r status; do
+  echo "event=watchdog_health_event status=$status"
+  if [[ "$status" == *unhealthy* ]]; then
+    echo "event=watchdog_redeploy_triggered container=$CONTAINER_NAME reason=unhealthy"
+    /usr/local/sbin/wynnmarket-deploy || echo "event=watchdog_redeploy_failed" >&2
+  fi
+done

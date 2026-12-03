@@ -48,4 +48,18 @@ WynnMarketDeploy
 chmod 755 /usr/local/sbin/wynnmarket-deploy
 /usr/local/sbin/wynnmarket-deploy "${app_image_tag}"
 
+# Install and start the health watchdog: it redeploys a fresh container whenever Docker's
+# HEALTHCHECK reports the running container unhealthy, instead of letting --restart unless-stopped
+# restart the same (increasingly dirty) container in place.
+cat > /usr/local/sbin/wynnmarket-watchdog <<'WynnMarketWatchdog'
+${watchdog_script}
+WynnMarketWatchdog
+chmod 755 /usr/local/sbin/wynnmarket-watchdog
+
+cat > /etc/systemd/system/wynnmarket-watchdog.service <<'WynnMarketWatchdogService'
+${watchdog_service}
+WynnMarketWatchdogService
+systemctl daemon-reload
+systemctl enable --now wynnmarket-watchdog.service
+
 

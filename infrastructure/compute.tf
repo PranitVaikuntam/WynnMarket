@@ -75,6 +75,8 @@ resource "aws_instance" "app" {
     auth_volume_id      = aws_ebs_volume.auth.id
     auth_mount_path     = "/mnt/wynnmarket-auth"
     deploy_script       = templatefile("${path.module}/templates/app-deploy.sh.tftpl", {})
+    watchdog_script     = templatefile("${path.module}/templates/app-watchdog.sh.tftpl", {})
+    watchdog_service    = templatefile("${path.module}/templates/app-watchdog.service.tftpl", {})
   })
 
   lifecycle {
