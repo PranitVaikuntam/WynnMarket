@@ -54,3 +54,4 @@ infrastructure/lambdas/*/layer/python/
 .env
 fabric/secrets.gradle
 auth-local/
+auth/.accounts.json
