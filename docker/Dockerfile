@@ -28,4 +28,5 @@ COPY --chmod=755 docker/healthcheck.sh /usr/local/bin/wynnmarket-healthcheck
 WORKDIR /headlessmc
 
 ENTRYPOINT ["/usr/local/bin/wynnmarket-entrypoint"]
+CMD ["bash", "-lc", "sleep infinity"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10m --retries=2 CMD ["/usr/local/bin/wynnmarket-healthcheck"]
