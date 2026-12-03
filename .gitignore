@@ -55,3 +55,4 @@ infrastructure/lambdas/*/layer/python/
 fabric/secrets.gradle
 auth-local/
 auth/.accounts.json
+auth/headlessmc-v3/
