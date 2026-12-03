@@ -51,3 +51,4 @@ __pycache__/
 .env
 fabric/secrets.gradle
 auth-local/
+auth/.accounts.json
